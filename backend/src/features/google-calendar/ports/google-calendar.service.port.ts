@@ -1,0 +1,12 @@
+export const GOOGLE_CALENDAR_SERVICE = Symbol("GOOGLE_CALENDAR_SERVICE");
+
+export interface GoogleTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: Date;
+}
+
+export interface GoogleCalendarServicePort {
+  getAuthUrl(): string;
+  exchangeCode(code: string): Promise<GoogleTokens>;
+}

@@ -2,10 +2,11 @@ import { Provider } from "@nestjs/common";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { users } from "@/infrastructure/db/schemas/user-schema";
+import { googleTokens } from "@/infrastructure/db/schemas/google-tokens-schema";
 
 export const DRIZZLE_DB = Symbol("DRIZZLE_DB");
 
-const schema = { users };
+const schema = { users, googleTokens };
 
 export type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 

@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import App from "@/App";
 import LoginPage from "@/feature/auth/ui_component/LoginPage";
 import SignupPage from "@/feature/auth/ui_component/SignupPage";
+import GoogleCallbackPage from "@/feature/google-calendar/ui_component/GoogleCallbackPage";
 import "@/index.css";
 
 const queryClient = new QueryClient();
@@ -27,6 +28,14 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
+              <Route
+                path="/auth/google/callback"
+                element={
+                  <ProtectedRoute>
+                    <GoogleCallbackPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/"
                 element={
