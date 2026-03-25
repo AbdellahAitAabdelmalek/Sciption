@@ -46,7 +46,8 @@ export class UsersController {
   @TsRestHandler(contract.users.getProfile)
   getProfile(@Req() req: AuthenticatedRequest) {
     return tsRestHandler(contract.users.getProfile, async () => {
-      const user = await this.getUserProfileUseCase.execute(req.user.sub);
+      const { user, googleCalendarConnected } =
+        await this.getUserProfileUseCase.execute(req.user.sub);
       return {
         status: 200 as const,
         body: {
@@ -55,6 +56,7 @@ export class UsersController {
           firstName: user.firstName,
           lastName: user.lastName,
           dateOfBirth: user.dateOfBirth.toISOString(),
+          googleCalendarConnected,
         },
       };
     });

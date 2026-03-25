@@ -3,12 +3,18 @@ import { z } from "zod";
 
 const c = initContract();
 
-export const UserSchema = z.object({
+const BaseUserSchema = z.object({
   id: z.string(),
   email: z.string(),
   firstName: z.string(),
   lastName: z.string(),
   dateOfBirth: z.string(),
+});
+
+export const CreatedUserSchema = BaseUserSchema;
+
+export const UserProfileSchema = BaseUserSchema.extend({
+  googleCalendarConnected: z.boolean(),
 });
 
 export const usersContract = c.router({
@@ -21,16 +27,17 @@ export const usersContract = c.router({
       dateOfBirth: z.string(),
     }),
     responses: {
-      201: UserSchema,
+      201: CreatedUserSchema,
     },
   },
   getProfile: {
     method: "GET",
     path: "/users/profile",
     responses: {
-      200: UserSchema,
+      200: UserProfileSchema,
     },
   },
 });
 
-export type User = z.infer<typeof UserSchema>;
+export type CreatedUser = z.infer<typeof CreatedUserSchema>;
+export type UserProfile = z.infer<typeof UserProfileSchema>;
