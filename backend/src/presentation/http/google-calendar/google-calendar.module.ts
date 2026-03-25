@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { GoogleCalendarController } from "@/presentation/http/google-calendar/google-calendar.controller";
 import { GetGoogleAuthUrlUseCase } from "@/features/google-calendar/use-cases/get-google-auth-url.use-case";
 import { ConnectGoogleUseCase } from "@/features/google-calendar/use-cases/connect-google.use-case";
+import { GetNextEventUseCase } from "@/features/google-calendar/use-cases/get-next-event.use-case";
 import { DrizzleProvider } from "@/infrastructure/db/drizzle.provider";
 import { DrizzleGoogleTokenRepository } from "@/infrastructure/db/drizzle-google-token.repository";
 import { GoogleCalendarService } from "@/infrastructure/google-calendar/google-calendar.service";
@@ -18,6 +19,7 @@ import { GOOGLE_CALENDAR_SERVICE } from "@/features/google-calendar/ports/google
     { provide: GOOGLE_CALENDAR_SERVICE, useClass: GoogleCalendarService },
     GetGoogleAuthUrlUseCase,
     ConnectGoogleUseCase,
+    GetNextEventUseCase,
   ],
 })
 export class GoogleCalendarModule {}

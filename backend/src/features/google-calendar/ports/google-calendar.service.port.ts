@@ -6,7 +6,20 @@ export interface GoogleTokens {
   expiresAt: Date;
 }
 
+export interface CalendarEvent {
+  title: string;
+  start: string;
+  end: string;
+  location?: string;
+}
+
+export interface NextEventResult {
+  events: CalendarEvent[];
+  refreshedTokens?: GoogleTokens;
+}
+
 export interface GoogleCalendarServicePort {
   getAuthUrl(): string;
   exchangeCode(code: string): Promise<GoogleTokens>;
+  getNextEvent(tokens: GoogleTokens, limit: number): Promise<NextEventResult>;
 }

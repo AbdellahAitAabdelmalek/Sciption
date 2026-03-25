@@ -3,6 +3,13 @@ import { z } from "zod";
 
 const c = initContract();
 
+export const CalendarEventSchema = z.object({
+  title: z.string(),
+  start: z.string(),
+  end: z.string(),
+  location: z.string().optional(),
+});
+
 export const googleCalendarContract = c.router({
   getAuthUrl: {
     method: "GET",
@@ -25,4 +32,16 @@ export const googleCalendarContract = c.router({
       }),
     },
   },
+  getNextEvent: {
+    method: "GET",
+    path: "/google/next-event",
+    query: z.object({
+      limit: z.coerce.number().min(1).max(50).default(10),
+    }),
+    responses: {
+      200: z.array(CalendarEventSchema),
+    },
+  },
 });
+
+export type CalendarEvent = z.infer<typeof CalendarEventSchema>;
