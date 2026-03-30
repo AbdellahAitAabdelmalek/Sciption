@@ -1,10 +1,10 @@
 import { useState, FormEvent } from "react";
 import { useSearchCandidates } from "@/feature/candidates/data_integration/useSearchCandidates";
-import type { CandidateDto } from "@scipion/contract";
+import type { CandidateDto, EliminatedResult } from "@scipion/contract";
 
 export default function CandidateSearch() {
   const [query, setQuery] = useState("");
-  const { search, results, synthesis, loading, error } = useSearchCandidates();
+  const { search, results, eliminated, synthesis, loading, error } = useSearchCandidates();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -42,12 +42,24 @@ export default function CandidateSearch() {
 
       {results.length > 0 && (
         <div className="flex flex-col gap-4">
-          {results.map(({ candidate, similarityScore }) => (
+          {results.map(({ candidate, similarityScore, filterReason }) => (
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
               score={similarityScore}
+              reason={filterReason}
             />
+          ))}
+        </div>
+      )}
+
+      {eliminated.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">
+            Profils écartés ({eliminated.length})
+          </p>
+          {eliminated.map((item: EliminatedResult) => (
+            <EliminatedCard key={item.candidate.id} item={item} />
           ))}
         </div>
       )}
@@ -58,9 +70,11 @@ export default function CandidateSearch() {
 function CandidateCard({
   candidate,
   score,
+  reason,
 }: {
   candidate: CandidateDto;
   score: number;
+  reason: string;
 }) {
   const topExp = candidate.experiences[0];
 
@@ -101,6 +115,30 @@ function CandidateCard({
           {topExp.sector ? ` (${topExp.sector})` : ""}
         </div>
       )}
+
+      <p className="text-xs text-green-700 bg-green-50 rounded-lg px-3 py-2">{reason}</p>
+    </div>
+  );
+}
+
+function EliminatedCard({ item }: { item: EliminatedResult }) {
+  const { candidate, eliminationReason } = item;
+  return (
+    <div className="border border-red-100 rounded-xl p-4 flex flex-col gap-2 opacity-60">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-gray-700 text-sm">
+            {candidate.firstName} {candidate.lastName}
+          </p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            {candidate.domain} · {candidate.yearsOfExperience} ans d'expérience
+          </p>
+        </div>
+        <span className="text-xs font-medium bg-red-100 text-red-600 px-2 py-1 rounded-full shrink-0">
+          Écarté
+        </span>
+      </div>
+      <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{eliminationReason}</p>
     </div>
   );
 }

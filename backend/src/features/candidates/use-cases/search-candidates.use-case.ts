@@ -11,7 +11,8 @@ import {
 import { Candidate } from "@/features/candidates/entities/candidate.entity";
 
 export interface SearchOutput {
-  results: Array<{ candidate: Candidate; similarityScore: number }>;
+  results: Array<{ candidate: Candidate; similarityScore: number; filterReason: string }>;
+  eliminated: Array<{ candidate: Candidate; similarityScore: number; eliminationReason: string }>;
   synthesis: string;
 }
 
@@ -35,6 +36,7 @@ export class SearchCandidatesUseCase {
     if (chunks.length === 0) {
       return {
         results: [],
+        eliminated: [],
         synthesis:
           "Aucun candidat trouvé. Lance d'abord POST /candidates/ingest pour générer les embeddings.",
       };
@@ -59,17 +61,108 @@ export class SearchCandidatesUseCase {
       .map((id) => topCandidates.find((c) => c.id === id))
       .filter((c): c is Candidate => c !== undefined);
 
-    const synthesis = await this.synthesize(query, orderedCandidates, bestDistancePerCandidate);
+    const filterResult = await this.filter(query, orderedCandidates);
+
+    const keptCandidates = filterResult.kept.map((k) =>
+      orderedCandidates.find((c) => c.id === k.candidateId),
+    ).filter((c): c is Candidate => c !== undefined);
+
+    const synthesis = await this.synthesize(query, keptCandidates, bestDistancePerCandidate);
 
     return {
-      results: orderedCandidates.map((candidate) => ({
-        candidate,
-        similarityScore: Number(
-          (1 - (bestDistancePerCandidate.get(candidate.id) ?? 1)).toFixed(3),
-        ),
-      })),
+      results: filterResult.kept.map(({ candidateId, filterReason }) => {
+        const candidate = orderedCandidates.find((c) => c.id === candidateId)!;
+        return {
+          candidate,
+          similarityScore: Number(
+            (1 - (bestDistancePerCandidate.get(candidateId) ?? 1)).toFixed(3),
+          ),
+          filterReason,
+        };
+      }),
+      eliminated: filterResult.eliminated.map(({ candidateId, eliminationReason }) => {
+        const candidate = orderedCandidates.find((c) => c.id === candidateId)!;
+        return {
+          candidate,
+          similarityScore: Number(
+            (1 - (bestDistancePerCandidate.get(candidateId) ?? 1)).toFixed(3),
+          ),
+          eliminationReason,
+        };
+      }),
       synthesis,
     };
+  }
+
+  private async filter(
+    query: string,
+    candidates: Candidate[],
+  ): Promise<{
+    kept: Array<{ candidateId: string; rank: number; filterReason: string }>;
+    eliminated: Array<{ candidateId: string; eliminationReason: string }>;
+  }> {
+    const profiles = candidates
+      .map((c) => {
+        const exps = c.experiences
+          .map((e) => `    - ${e.title} chez ${e.company} (${e.startDate} → ${e.endDate ?? "présent"}): ${e.description}`)
+          .join("\n");
+        return [
+          `ID: ${c.id}`,
+          `Nom: ${c.firstName} ${c.lastName}`,
+          `Domaine: ${c.domain} | ${c.yearsOfExperience} ans d'expérience`,
+          `Compétences: ${c.tools.join(", ")}`,
+          `Expériences:\n${exps}`,
+          `Notes call: ${c.callNotes ?? "N/A"}`,
+        ].join("\n");
+      })
+      .join("\n\n---\n\n");
+
+    const completion = await this.openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "Tu es un assistant de recrutement expert. Tu analyses des profils de candidats par rapport à un besoin et tu appliques strictement les critères éliminatoires. Réponds uniquement en JSON.",
+        },
+        {
+          role: "user",
+          content: `Besoin: ${query}
+
+Candidats à évaluer:
+${profiles}
+
+Identifie les critères éliminatoires dans le besoin et applique-les strictement.
+Pour chaque candidat, décide s'il est gardé ou éliminé.
+Réordonne les candidats gardés du plus pertinent au moins pertinent.
+
+Réponds avec ce JSON exact:
+{
+  "kept": [
+    { "candidateId": "<id>", "rank": 1, "filterReason": "<pourquoi ce candidat correspond>" },
+    ...
+  ],
+  "eliminated": [
+    { "candidateId": "<id>", "eliminationReason": "<critère éliminatoire non respecté>" },
+    ...
+  ]
+}`,
+        },
+      ],
+      max_tokens: 600,
+    });
+
+    const raw = completion.choices[0].message.content ?? "{}";
+    const parsed = JSON.parse(raw) as {
+      kept: Array<{ candidateId: string; rank: number; filterReason: string }>;
+      eliminated: Array<{ candidateId: string; eliminationReason: string }>;
+    };
+
+    const kept = (parsed.kept ?? []).sort((a, b) => a.rank - b.rank);
+    const eliminated = parsed.eliminated ?? [];
+
+    return { kept, eliminated };
   }
 
   private async synthesize(

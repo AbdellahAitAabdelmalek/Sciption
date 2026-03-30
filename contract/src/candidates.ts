@@ -30,6 +30,13 @@ const CandidateSchema = z.object({
 const SearchResultSchema = z.object({
   candidate: CandidateSchema,
   similarityScore: z.number(),
+  filterReason: z.string(),
+});
+
+const EliminatedResultSchema = z.object({
+  candidate: CandidateSchema,
+  similarityScore: z.number(),
+  eliminationReason: z.string(),
 });
 
 export const candidatesContract = c.router({
@@ -56,6 +63,7 @@ export const candidatesContract = c.router({
     responses: {
       200: z.object({
         results: z.array(SearchResultSchema),
+        eliminated: z.array(EliminatedResultSchema),
         synthesis: z.string(),
       }),
     },
@@ -64,3 +72,4 @@ export const candidatesContract = c.router({
 
 export type CandidateDto = z.infer<typeof CandidateSchema>;
 export type SearchResult = z.infer<typeof SearchResultSchema>;
+export type EliminatedResult = z.infer<typeof EliminatedResultSchema>;

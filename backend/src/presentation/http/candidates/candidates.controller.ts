@@ -36,7 +36,7 @@ export class CandidatesController {
       return {
         status: 200 as const,
         body: {
-          results: result.results.map(({ candidate, similarityScore }) => ({
+          results: result.results.map(({ candidate, similarityScore, filterReason }) => ({
             candidate: {
               id: candidate.id,
               firstName: candidate.firstName,
@@ -59,6 +59,32 @@ export class CandidatesController {
               })),
             },
             similarityScore,
+            filterReason,
+          })),
+          eliminated: result.eliminated.map(({ candidate, similarityScore, eliminationReason }) => ({
+            candidate: {
+              id: candidate.id,
+              firstName: candidate.firstName,
+              lastName: candidate.lastName,
+              email: candidate.email,
+              school: candidate.school,
+              diploma: candidate.diploma,
+              domain: candidate.domain,
+              yearsOfExperience: candidate.yearsOfExperience,
+              tools: candidate.tools,
+              callNotes: candidate.callNotes,
+              experiences: candidate.experiences.map((e) => ({
+                id: e.id,
+                title: e.title,
+                company: e.company,
+                sector: e.sector ?? null,
+                startDate: e.startDate,
+                endDate: e.endDate ?? null,
+                description: e.description,
+              })),
+            },
+            similarityScore,
+            eliminationReason,
           })),
           synthesis: result.synthesis,
         },
