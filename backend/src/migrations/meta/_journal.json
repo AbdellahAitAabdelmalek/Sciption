@@ -15,6 +15,13 @@
       "when": 1742860800000,
       "tag": "0001_google_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1743292800000,
+      "tag": "0002_candidates_rag",
+      "breakpoints": true
     }
   ]
 }
